@@ -81,3 +81,13 @@ def test_network_share_refuses_when_disabled(monkeypatch):
     with pytest.raises(RuntimeError, match="OMNIVOICE_DISABLE_NETWORK_SHARE"):
         asyncio.run(network_share.enable(object()))
     assert not network_share.get_state().enabled
+
+
+def test_tailscale_serve_refuses_when_sharing_disabled(monkeypatch):
+    from services import tailscale
+
+    monkeypatch.setenv("OMNIVOICE_DISABLE_NETWORK_SHARE", "1")
+    monkeypatch.setattr(tailscale, "_run", lambda *a, **k: pytest.fail("ran tailscale"))
+    result = tailscale.serve_enable(3900)
+    assert result["ok"] is False
+    assert "OMNIVOICE_DISABLE_NETWORK_SHARE" in result["error"]

@@ -388,14 +388,22 @@ async def _serve_share(server: "uvicorn.Server") -> None:
         ) from exc
 
 
+SHARING_DISABLED_MESSAGE = (
+    "Network sharing is disabled by OMNIVOICE_DISABLE_NETWORK_SHARE=1."
+)
+
+
+def sharing_disabled() -> bool:
+    """Fork safeguard set by scripts/run-local.sh. Every path that makes the
+    backend reachable off this machine (LAN share, Tailscale Serve) checks it."""
+    return os.environ.get("OMNIVOICE_DISABLE_NETWORK_SHARE", "").strip() == "1"
+
+
 async def _enable(app) -> ShareState:
     if _runtime.state.enabled:
         return _runtime.state
-    if os.environ.get("OMNIVOICE_DISABLE_NETWORK_SHARE", "").strip() == "1":
-        # Fork safeguard set by scripts/run-local.sh: never open 0.0.0.0.
-        raise RuntimeError(
-            "Network sharing is disabled by OMNIVOICE_DISABLE_NETWORK_SHARE=1."
-        )
+    if sharing_disabled():
+        raise RuntimeError(SHARING_DISABLED_MESSAGE)
     port = _find_free_port(share_port_base())
     pin = _gen_pin()
     # lifespan="off": the main server already ran the app's startup/shutdown.
