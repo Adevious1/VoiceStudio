@@ -1,6 +1,7 @@
 """Fork safeguards: MOSS engines (trust_remote_code) stay blocked unless the
 user sets OMNIVOICE_ALLOW_REMOTE_CODE=1."""
 import io
+import os
 
 import pytest
 
@@ -57,3 +58,26 @@ def test_moss_nano_in_process_loader_refuses_by_default(monkeypatch):
     backend._model = None
     with pytest.raises(RuntimeError, match="OMNIVOICE_ALLOW_REMOTE_CODE"):
         backend._ensure_loaded()
+
+
+def test_launcher_safeguards_beat_the_user_env_file(monkeypatch, tmp_path):
+    from core import user_env
+
+    env_file = tmp_path / "env"
+    env_file.write_text("OMNIVOICE_ALLOW_REMOTE_CODE=1\nOMNIVOICE_BIND_HOST=0.0.0.0\n")
+    monkeypatch.setenv("OMNIVOICE_ALLOW_REMOTE_CODE", "0")
+    monkeypatch.setenv("OMNIVOICE_BIND_HOST", "127.0.0.1")
+    assert user_env.load_into_environ(str(env_file))
+    assert os.environ["OMNIVOICE_ALLOW_REMOTE_CODE"] == "0"
+    assert os.environ["OMNIVOICE_BIND_HOST"] == "127.0.0.1"
+
+
+def test_network_share_refuses_when_disabled(monkeypatch):
+    import asyncio
+
+    from services import network_share
+
+    monkeypatch.setenv("OMNIVOICE_DISABLE_NETWORK_SHARE", "1")
+    with pytest.raises(RuntimeError, match="OMNIVOICE_DISABLE_NETWORK_SHARE"):
+        asyncio.run(network_share.enable(object()))
+    assert not network_share.get_state().enabled
