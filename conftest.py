@@ -11,6 +11,21 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def _allow_remote_code_for_upstream_tests():
+    """Fork safeguard: MOSS remote-code loading is blocked by default. Upstream
+    tests exercise the loaders, so they opt in; tests/test_fork_safeguards.py
+    removes the variable to check the block itself. Uses os.environ rather
+    than monkeypatch so it doesn't change other fixtures' teardown order."""
+    previous = os.environ.get("OMNIVOICE_ALLOW_REMOTE_CODE")
+    os.environ["OMNIVOICE_ALLOW_REMOTE_CODE"] = "1"
+    yield
+    if previous is None:
+        os.environ.pop("OMNIVOICE_ALLOW_REMOTE_CODE", None)
+    else:
+        os.environ["OMNIVOICE_ALLOW_REMOTE_CODE"] = previous
+
+
+@pytest.fixture(autouse=True)
 def _clean_model_manager_shutdown_state(request):
     """Start every test with the model manager NOT in shutdown mode (#1269).
 

@@ -873,9 +873,24 @@ class HostUnsupported(RuntimeError):
     VoiceStudio-owned sentence from the spec, safe to show the user."""
 
 
+# Engines whose model loaders pass trust_remote_code=True, which runs Python
+# fetched from Hugging Face. Fork safeguard: blocked unless opted in.
+REMOTE_CODE_ENGINES = frozenset({"moss-tts-v15", "moss-tts-nano"})
+
+
+def remote_code_allowed() -> bool:
+    return os.environ.get("OMNIVOICE_ALLOW_REMOTE_CODE", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def host_support(spec: SidecarSpec) -> tuple[bool, str]:
     """Whether *spec*'s install can work here. A probe that raises counts as
     unsupported: offering a button that fails is worse than not offering it."""
+    if spec.engine_id in REMOTE_CODE_ENGINES and not remote_code_allowed():
+        return False, (
+            f"{spec.display_name} runs model code downloaded from Hugging Face "
+            "(trust_remote_code). It is blocked in this fork; set "
+            "OMNIVOICE_ALLOW_REMOTE_CODE=1 to allow it."
+        )
     try:
         ok, why = spec.host_supported()
     except Exception:  # noqa: BLE001

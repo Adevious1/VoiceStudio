@@ -173,6 +173,8 @@ def _url(scheme: str, dns: str, port: int) -> str:
 
 
 def serve_enable(port: int | None = None) -> dict:
+    if network_share.sharing_disabled():
+        return {"ok": False, "error": network_share.SHARING_DISABLED_MESSAGE}
     if port is None:
         port = network_share.backend_port()
     cli = _cli()

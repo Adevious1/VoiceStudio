@@ -2593,6 +2593,14 @@ class MossTTSNanoBackend(TTSBackend):
     def _ensure_loaded(self):
         if self._model is not None:
             return
+        from services.sidecar_install import remote_code_allowed
+
+        if not remote_code_allowed():
+            raise RuntimeError(
+                "MOSS-TTS-Nano runs model code downloaded from Hugging Face "
+                "(trust_remote_code). It is blocked in this fork; set "
+                "OMNIVOICE_ALLOW_REMOTE_CODE=1 to allow it."
+            )
         ok, msg = self.is_available()
         if not ok:
             raise RuntimeError(f"MOSS-TTS-Nano unavailable: {msg}")

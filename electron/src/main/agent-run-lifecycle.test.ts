@@ -74,6 +74,8 @@ const request = {
 let dispose: (() => void) | undefined;
 beforeEach(() => {
   vi.clearAllMocks();
+  // Fork safeguard: agent launches are opt-in; these upstream tests opt in.
+  vi.stubEnv('VOICESTUDIO_ALLOW_LOCAL_AGENTS', '1');
   answerProbes();
   mock.bridge.mockResolvedValue({ contextFile: '/temp/isolated/context.json', close: mock.close });
   vi.stubGlobal(
@@ -84,6 +86,7 @@ beforeEach(() => {
 afterEach(() => {
   dispose?.();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 const start = () => mock.handlers.get(REPAIR_CHANNELS.start)!(event, request);
 async function setup() {
@@ -248,5 +251,12 @@ it('disposing while a CLI is located prevents both launches from spawning', asyn
   release();
   await expect(pending).rejects.toThrow('Agent translation was stopped');
   expect(mock.bridge).not.toHaveBeenCalled();
+  expect(mock.spawn).not.toHaveBeenCalled();
+});
+it('fork safeguard: without the opt-in, no agent is discovered or launched', async () => {
+  vi.stubEnv('VOICESTUDIO_ALLOW_LOCAL_AGENTS', '');
+  await setup();
+  await expect(start()).rejects.toThrow();
+  expect(mock.execFile).not.toHaveBeenCalled();
   expect(mock.spawn).not.toHaveBeenCalled();
 });

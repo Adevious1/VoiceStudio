@@ -25,7 +25,16 @@ USER_ENV_PATH = os.path.expanduser("~/.config/omnivoice/env")
 _WRITE_LOCK = threading.RLock()
 # Not a Settings choice: Electron saves it here, and a launch that sets another build
 # must still get that build (#3804).
-_LAUNCH_WINS = frozenset({"OMNIVOICE_TORCH_VARIANT"})
+# Fork safeguards: when scripts/run-local.sh sets these, the env file can't
+# loosen them.
+_LAUNCH_WINS = frozenset({
+    "OMNIVOICE_TORCH_VARIANT",
+    "OMNIVOICE_ALLOW_REMOTE_CODE",
+    "OMNIVOICE_ANALYTICS_DISABLED",
+    "OMNIVOICE_BIND_HOST",
+    "OMNIVOICE_DISABLE_NETWORK_SHARE",
+    "HF_HUB_DISABLE_TELEMETRY",
+})
 
 # Where a desktop user sets a backend variable by hand, for refusal messages
 # that name one (core.browser_guard, core.url_safety). Stdlib-only module, so
