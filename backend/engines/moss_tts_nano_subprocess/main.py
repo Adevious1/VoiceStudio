@@ -268,6 +268,11 @@ def _load_service(stdout):
     global _SERVICE
     if _SERVICE is not None:
         return _SERVICE
+    if os.environ.get("OMNIVOICE_ALLOW_REMOTE_CODE", "").strip().lower() not in {"1", "true", "yes", "on"}:
+        raise RuntimeError(
+            "MOSS-TTS-Nano runs model code downloaded from Hugging Face (trust_remote_code). "
+            "It is blocked in this fork; set OMNIVOICE_ALLOW_REMOTE_CODE=1 to allow it."
+        )
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 0})
     with _heartbeat(stdout, "loading_model"):
         from moss_tts_nano.defaults import (  # type: ignore[import-not-found]  # noqa: PLC0415

@@ -270,6 +270,11 @@ def _load_model(stdout):
     global _state
     if _state is not None:
         return _state
+    if os.environ.get("OMNIVOICE_ALLOW_REMOTE_CODE", "").strip().lower() not in {"1", "true", "yes", "on"}:
+        raise RuntimeError(
+            "MOSS-TTS-v1.5 runs model code downloaded from Hugging Face (trust_remote_code). "
+            "It is blocked in this fork; set OMNIVOICE_ALLOW_REMOTE_CODE=1 to allow it."
+        )
 
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 0})
 

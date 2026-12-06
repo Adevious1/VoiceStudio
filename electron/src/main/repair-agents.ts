@@ -183,7 +183,14 @@ export function probe(executable: string, args: string[]): Promise<ProbeResult> 
   });
 }
 
+// Fork safeguard: never discover or launch local coding-agent CLIs (repair,
+// translation and LLM bridge) unless VOICESTUDIO_ALLOW_LOCAL_AGENTS=1.
+export function localAgentsAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+  return ['1', 'true', 'yes', 'on'].includes((env.VOICESTUDIO_ALLOW_LOCAL_AGENTS ?? '').trim().toLowerCase());
+}
+
 async function locate(command: string): Promise<LaunchCommand | null> {
+  if (!localAgentsAllowed()) return null;
   const finder = process.platform === 'win32' ? 'where.exe' : 'which';
   const found = await probe(finder, [command]);
   const paths = found.ok
